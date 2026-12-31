@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - name: Scan the checkout for secrets
         run: docker run --rm -v "$PWD:/src:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 dir /src --redact --no-banner
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version: '1.26.x'
           cache-dependency-path: examples/go/go.sum
