@@ -1,0 +1,52 @@
+# Simulate a 0 BNB self-transfer without submitting it to mainnet.
+import os
+
+import requests
+from eth_account import Account
+
+
+def rpc(method, params, api_key=None):
+    response = requests.post(
+        "https://bscbuilder.flashblock.trade/" if api_key else "https://bsc.flashblock.trade/",
+        headers={"Authorization": f"Bearer {api_key}"} if api_key else {},
+        json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
+        timeout=15,
+        allow_redirects=False,
+    )
+    response.raise_for_status()
+    body = response.json()
+    if "error" in body:
+        raise SystemExit(body["error"])
+    return body["result"]
+
+
+def main():
+    api_key = os.getenv("FLASH_BLOCK_API_KEY")
+    if not api_key:
+        raise SystemExit("Set FLASH_BLOCK_API_KEY")
+    key = os.getenv("BSC_PRIVATE_KEY")
+    if not key or len(key.removeprefix("0x")) != 64:
+        raise SystemExit("Set BSC_PRIVATE_KEY")
+    try:
+        account = Account.from_key(key)
+    except ValueError:
+        raise SystemExit("Invalid BSC_PRIVATE_KEY") from None
+
+    if int(rpc("eth_chainId", []), 16) != 56:
+        raise SystemExit("Expected BSC mainnet")
+    nonce = int(rpc("eth_getTransactionCount", [account.address, "latest"]), 16)
+    transfer = {
+        "chainId": 56,
+        "gas": 21_000,
+        "gasPrice": 100_000_000,
+        "to": account.address,
+        "value": 0,
+        "nonce": nonce,
+    }
+    raw = account.sign_transaction(transfer).raw_transaction.to_0x_hex()
+
+    print(rpc("eth_callBundle", [{"txs": [raw]}], api_key))
+
+
+if __name__ == "__main__":
+    main()

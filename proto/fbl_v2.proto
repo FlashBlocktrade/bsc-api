@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package fbl.bsc.v2;
+
+// FlashBlock native public gateway service (Gateway v2).
+// Authenticate via gRPC metadata `authorization: <API_KEY>` (raw key, no Bearer prefix).
+// Validates encoding, transaction type (EIP-155 chain ID 56 legacy and types 1/2/4),
+// signature, and size limits without balance/nonce lookups or EVM simulation.
+service Gateway {
+  // Broadcasts one signed transaction asynchronously after basic validation.
+  rpc BroadcastTx(BroadcastTxRequest) returns (BroadcastTxResponse);
+  // Broadcasts 1-10 signed transactions; any validation error rejects the whole batch.
+  rpc BroadcastTxs(BroadcastTxsRequest) returns (BroadcastTxsResponse);
+  // Streams live pending public transactions (one transaction per message in `response.tx`).
+  rpc NewTxs(NewTxsRequest) returns (stream NewTxsResponse);
+  // Streams live observed blocks.
+  rpc NewBlocks(NewBlocksRequest) returns (stream NewBlocksResponse);
+}
+
+message BroadcastTxRequest {
+  // Canonical signed transaction bytes (max 128 KiB).
+  bytes raw_tx = 1;
+}
+
+message BroadcastTxResponse {
+  // 32-byte transaction hash confirming gateway receipt.
+  bytes tx_hash = 1;
+}
+
+message BroadcastTxsRequest {
+  // 1-10 canonical signed transactions (max 128 KiB each, 1 MiB total).
+  repeated bytes raw_txs = 1;
+}
+
+message BroadcastTxsResponse {
+  // 32-byte transaction hashes matching input order.
+  repeated bytes tx_hashes = 1;
+}
+
+message NewTxsRequest {}
+
+message NewTxsResponse {
+  Transaction tx = 1;
+}
+
+message Transaction {
+  // Canonical signed transaction bytes.
+  bytes raw_tx = 1;
+  // 20-byte sender address, or empty if unavailable.
+  bytes from = 2;
+  // Observation timestamp in Unix nanoseconds.
+  fixed64 ingress_at_ns = 3;
+}
+
+message NewBlocksRequest {}
+
+message NewBlocksResponse {
+  // 32-byte block header hash.
+  bytes block_hash = 1;
+  uint64 block_number = 2;
+  // 32-byte parent block hash.
+  bytes parent_hash = 3;
+  reserved 4, 5;
+  reserved "header_rlp", "txs";
+  // Observation timestamp in Unix nanoseconds.
+  fixed64 ingress_at_ns = 6;
+  // Full RLP-encoded BSC block (header, transactions, uncles, and withdrawals).
+  bytes block_rlp = 7;
+}

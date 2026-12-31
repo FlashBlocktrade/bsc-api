@@ -1,0 +1,94 @@
+syntax = "proto3";
+
+package blockchain;
+
+// Public gateway service compatible with blockchain.Gateway v1 clients.
+// Authenticate via gRPC metadata `apikey: <API_KEY>` (raw key, no Bearer prefix).
+// Validates encoding, transaction type (EIP-155 chain ID 56 legacy and types 1/2/4),
+// signature, and size limits without balance/nonce lookups or EVM simulation.
+service Gateway {
+  // Broadcasts one signed transaction asynchronously after basic validation.
+  rpc SendTx(SendTxRequest) returns (SendTxReply);
+  // Broadcasts 1-10 signed transactions; any validation error rejects the whole batch.
+  rpc SendTxs(SendTxsRequest) returns (SendTxsReply);
+  // Streams live pending public transactions (one transaction per message in `reply.tx`).
+  rpc NewTxs(TxsRequest) returns (stream TxsReply);
+  // Streams live observed blocks.
+  rpc NewBlocks(BlocksRequest) returns (stream BlocksReply);
+}
+
+message TxsRequest {
+  // Only `false` is supported.
+  bool node_validation = 1;
+}
+message Tx {
+  // 20-byte sender address, or empty if unavailable.
+  bytes from = 1;
+  // Observation timestamp in Unix nanoseconds.
+  int64 timestamp = 2;
+  // RLP-encoded signed transaction bytes (legacy RLP list; typed tx canonical bytes wrapped as an RLP string).
+  bytes raw_tx = 3;
+}
+message TxsReply {
+  Tx tx = 1;
+}
+message BlocksRequest {
+  // Only `false` is supported.
+  bool node_validation = 1;
+}
+message BlockHeader {
+  string parent_hash = 1;
+  string sha3_uncles = 2;
+  string miner = 3;
+  string state_root = 4;
+  string transactions_root = 5;
+  string receipts_root = 6;
+  string logs_bloom = 7;
+  string difficulty = 8;
+  string number = 9;
+  uint64 gas_limit = 10;
+  uint64 gas_used = 11;
+  // Block header timestamp in Unix seconds.
+  uint64 timestamp = 12;
+  bytes extra_data = 13;
+  string mix_hash = 14;
+  uint64 nonce = 15;
+  uint64 base_fee_per_gas = 16;
+  string withdrawals_root = 17;
+  uint64 blob_gas_used = 18;
+  uint64 excess_blob_gas = 19;
+  string parent_beacon_block_root = 20;
+  string requests_hash = 21;
+}
+message NextValidator {
+  string block_height = 1;
+  string coinbase = 2;
+}
+message BlocksReply {
+  string hash = 1;
+  BlockHeader header = 2;
+  repeated NextValidator nextValidator = 3;
+  repeated Tx txs = 4;
+}
+message Transaction {
+  string content = 1;
+}
+message Transactions {
+  repeated Transaction transactions = 1;
+}
+message SendTxRequest {
+  // Hex-encoded RLP list containing one signed transaction (optional 0x prefix, max 128 KiB).
+  string transaction = 1;
+}
+message SendTxsRequest {
+  // Hex-encoded RLP list of 1-10 signed transactions (max 128 KiB each, 1 MiB total).
+  string transactions = 1;
+}
+message SendTxReply {
+  // 0x-prefixed 64-char lowercase hex hash confirming gateway receipt.
+  string tx_hash = 1;
+}
+message SendTxsReply {
+  // Kept as `tx_hashs` for wire compatibility; matches input order.
+  repeated string tx_hashs = 1;
+}

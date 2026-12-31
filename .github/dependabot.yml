@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: gomod
+    directory: /examples/go
+    schedule: { interval: weekly }
+  - package-ecosystem: cargo
+    directory: /examples/rust
+    schedule: { interval: weekly }
+  - package-ecosystem: uv
+    directory: /examples/python
+    schedule: { interval: weekly }
+  - package-ecosystem: bun
+    directory: /examples/typescript
+    schedule: { interval: weekly }

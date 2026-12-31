@@ -1,0 +1,57 @@
+name: Protocols and examples
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan the checkout for secrets
+        run: docker run --rm -v "$PWD:/src:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 dir /src --redact --no-banner
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: examples/go/go.sum
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.12.3'
+          python-version: '3.12'
+      - name: Check schema compatibility
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          mkdir "$RUNNER_TEMP/base"
+          git archive "$BASE" proto | tar -x -C "$RUNNER_TEMP/base"
+          bunx @bufbuild/buf@1.57.2 breaking proto --against "$RUNNER_TEMP/base/proto"
+      - name: Install CLI tools and locked dependencies
+        run: |
+          go install github.com/fullstorydev/grpcurl/cmd/grpcurl@v1.9.4
+          go -C examples/go mod download
+          go -C examples/go mod verify
+          (cd examples/typescript && bun install --frozen-lockfile)
+          uv sync --locked --project examples/python
+          uv run --no-project --with eth-account==0.13.7 python -c 'import eth_account'
+          cargo fetch --locked --manifest-path examples/rust/Cargo.toml
+      - name: Check clients and workflows
+        run: |
+          go -C examples/go test ./...
+          go -C examples/go vet ./...
+          (cd examples/typescript && bun run typecheck)
+          uv run --locked --project examples/python python -m unittest discover -s tests
+      - name: Run all examples against local services
+        run: uv run --locked --project examples/python tests/smoke.py --cli --compiled

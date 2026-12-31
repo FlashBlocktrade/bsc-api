@@ -1,0 +1,73 @@
+syntax = "proto3";
+
+package fbl.bsc.searcher.v1;
+
+import "google/protobuf/struct.proto";
+
+// FlashBlock Private Mempool (Searcher) service.
+// `Bundle` matches SSE events from `GET /stream`; `SendMevBundleParams` matches
+// `params[0]` of JSON-RPC `eth_sendMevBundle`.
+// Authenticate via gRPC metadata `authorization: Bearer <API_KEY>`
+// (`SubscribeMempool` requires `private_mempool` permission; `SendMevBundle` requires any valid API key).
+service Searcher {
+  rpc SubscribeMempool(SubscribeRequest) returns (stream Bundle);
+  rpc SendMevBundle(SendMevBundleParams) returns (SendMevBundleSuccess);
+}
+
+message SubscribeRequest {
+  // Request authorized state diffs (equivalent to `GET /stream?state=true`).
+  bool state = 1;
+}
+
+message Bundle {
+  string chainID = 5;
+  // Opportunity hash (0x-prefixed) referenced by `SendMevBundleParams.hash`.
+  string hash = 1;
+  repeated Tx txs = 2;
+  uint64 nextBlockNumber = 3;
+  uint64 maxBlockNumber = 4;
+  // Order Flow Auction (OFA) bid proxy contract address; accompanied by the four refund fields when enabled.
+  optional string proxyBidContract = 6;
+  reserved 7, 8;
+  optional string rpcRefundAddress = 10;
+  optional uint32 rpcRefundRateBps = 11;
+  optional string traderRefundAddress = 12;
+  optional uint32 traderRefundRateBps = 13;
+  // Populated when `state=true` and permitted: `{"0xAddress": {"0xSlot": "0xValue"}}`.
+  google.protobuf.Struct state = 9;
+}
+
+message Tx {
+  optional string hash = 1;
+  optional string from = 2;
+  optional string to = 3;
+  optional string value = 4;
+  optional uint64 nonce = 5;
+  optional string calldata = 7;
+  optional string functionSelector = 6;
+  repeated Log logs = 8;
+}
+
+message Log {
+  string address = 1;
+  repeated string topics = 2;
+  string data = 3;
+}
+
+message SendMevBundleParams {
+  // Target `Bundle.hash` from Private Mempool, or a pending public transaction hash.
+  optional string hash = 1;
+  // One signed backrun transaction in 0x-prefixed hex.
+  repeated string txs = 2;
+  // Must be empty for backrun submissions.
+  repeated string revertingTxHashes = 4;
+  optional uint64 maxBlockNumber = 3;
+  // Optional next-hop disclosure flags (`hash`, `from`, `to`, `value`, `nonce`, `calldata`, `functionSelector`, `logs`).
+  map<string, bool> hint = 5;
+  // Required non-zero EOA refund address when any `hint` entry is `true`.
+  optional string refundAddress = 6;
+}
+
+message SendMevBundleSuccess {
+  string result = 1;
+}

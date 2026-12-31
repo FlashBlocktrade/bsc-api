@@ -1,0 +1,107 @@
+[package]
+name = "flashblock-bsc-examples"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94.1"
+publish = false
+
+# Standalone workspace with dependencies from crates.io.
+[workspace]
+
+[dependencies]
+alloy-consensus = "2.5"
+alloy-primitives = { version = "1.6", features = ["serde"] }
+alloy-rlp = "0.3"
+alloy-signer = "2.5"
+alloy-signer-local = "2.5"
+alloy-sol-types = "1.7"
+anyhow = "1"
+getrandom = { version = "0.4", features = ["std"] }
+prost = "0.14"
+prost-types = "0.14"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt", "time"] }
+tonic = { version = "0.14", default-features = false, features = ["codegen", "tls-ring", "tls-webpki-roots"] }
+tonic-prost = "0.14"
+
+[build-dependencies]
+protoc-bin-vendored = "3"
+tonic-prost-build = "0.14"
+
+[[bin]]
+name = "block-builder-send-bundle"
+path = "block-builder/send-bundle/main.rs"
+
+[[bin]]
+name = "block-builder-send-bundle-atomic"
+path = "block-builder/send-bundle-atomic/main.rs"
+
+[[bin]]
+name = "block-builder-send-bundle-window"
+path = "block-builder/send-bundle-window/main.rs"
+
+[[bin]]
+name = "block-builder-send-bundle-replace"
+path = "block-builder/send-bundle-replace/main.rs"
+
+[[bin]]
+name = "block-builder-send-private-transaction"
+path = "block-builder/send-private-transaction/main.rs"
+
+[[bin]]
+name = "block-builder-call-bundle"
+path = "block-builder/call-bundle/main.rs"
+
+[[bin]]
+name = "private-rpc-send-raw-transaction"
+path = "private-rpc/send-raw-transaction/main.rs"
+
+[[bin]]
+name = "private-rpc-send-raw-transaction-sync"
+path = "private-rpc/send-raw-transaction-sync/main.rs"
+
+[[bin]]
+name = "private-rpc-send-bundle"
+path = "private-rpc/send-bundle/main.rs"
+
+[[bin]]
+name = "txbroadcast-broadcast-tx"
+path = "txbroadcast/broadcast-tx/main.rs"
+
+[[bin]]
+name = "txbroadcast-broadcast-txs"
+path = "txbroadcast/broadcast-txs/main.rs"
+
+[[bin]]
+name = "txbroadcast-send-tx"
+path = "txbroadcast/send-tx/main.rs"
+
+[[bin]]
+name = "txbroadcast-send-txs"
+path = "txbroadcast/send-txs/main.rs"
+
+[[bin]]
+name = "private-mempool-subscribe"
+path = "private-mempool/subscribe/main.rs"
+
+[[bin]]
+name = "private-mempool-subscribe-sse"
+path = "private-mempool/subscribe-sse/main.rs"
+
+[[bin]]
+name = "private-mempool-send-mev-bundle"
+path = "private-mempool/send-mev-bundle/main.rs"
+
+[[bin]]
+name = "private-mempool-send-mev-bundle-http"
+path = "private-mempool/send-mev-bundle-http/main.rs"
+
+[[bin]]
+name = "public-mempool-new-txs"
+path = "public-mempool/new-txs/main.rs"
+
+[[bin]]
+name = "public-mempool-new-txs-compatible"
+path = "public-mempool/new-txs-compatible/main.rs"
