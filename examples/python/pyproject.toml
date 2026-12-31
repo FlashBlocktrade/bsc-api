@@ -4,7 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
     "eth-abi>=5,<7",
-    "eth-account>=0.13.5,<0.14",
+    "eth-account>=0.14.0,<0.15",
     "eth-utils>=5,<7",
     "grpcio>=1.71,<2",
     "grpcio-tools>=1.71,<2",
